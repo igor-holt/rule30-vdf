@@ -1,11 +1,12 @@
 | Delay steps (trace rows) | Work time | Proof generation | Verify time (median) | Proof size |
 |--------------------------|-----------|------------------|----------------------|------------|
-| 1,024 | 2.41 ms | 91.36 ms | 0.52 ms | 100.4 KB |
-| 4,096 | 8.19 ms | 455.05 ms | 0.64 ms | 113.2 KB |
-| 16,384 | 35.82 ms | 2.052 s | 0.70 ms | 123.3 KB |
-| 65,536 | 145.03 ms | 9.195 s | 0.83 ms | 138.6 KB |
+| 1,024 | 3.46 ms | 510.59 ms | 7.63 ms | 304.3 KiB |
+| 4,096 | 19.93 ms | 3.094 s | 9.89 ms | 345.4 KiB |
+| 16,384 | 70.75 ms | 11.716 s | 10.83 ms | 381.5 KiB |
+| 65,536 | 326.29 ms | 48.758 s | 15.24 ms | 434.8 KiB |
 
-Machine: Intel(R) Xeon(R) Processor, 4 vCPU, 15.6 GiB RAM
-rustc: rustc 1.99.1 (58cf8f9c3 2026-10-13)
-Options: queries=33 blowup=8 grinding=0 extension=None cells=64
+
+Machine: INTEL(R) XEON(R) PLATINUM 8573C, 9 vCPU, 9.7 GiB RAM
+rustc: rustc 1.100.1 (20ddd0171 2026-11-25)
+Profile: rule30-vdf/winterfell/sha3-256/v2. Options: queries=96 blowup=16 grinding=0 extension=Quadratic cells=64
 Method: one trace build, one proof, then 19 timed verifications after one warmup. Verify figures are the median.
