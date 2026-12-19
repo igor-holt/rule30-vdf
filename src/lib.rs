@@ -20,4 +20,10 @@ pub mod air;
 pub mod prover;
 pub mod trace;
 
+/// Embedded in Winterfell trace metadata, which seeds the Fiat–Shamir transcript.
+pub const PROFILE: &[u8] = b"rule30-vdf/winterfell/sha3-256/v2";
+
+/// Keep the trace width strictly below 255 for Winterfell 0.13.1 deserialization.
+pub const MAX_CELLS: usize = (winterfell::TraceInfo::MAX_TRACE_WIDTH - 2) / 2;
+
 pub const DEFAULT_NUM_CELLS: usize = 64;

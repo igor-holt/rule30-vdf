@@ -6,15 +6,46 @@
 use winterfell::matrix::ColMatrix;
 use winterfell::AuxRandElements;
 use winterfell::{
-    crypto::{hashers::Blake3_256, DefaultRandomCoin, MerkleTree},
-    math::{fields::f128::BaseElement, FieldElement},
+    crypto::{hashers::Sha3_256, DefaultRandomCoin, MerkleTree},
+    math::{fields::f128::BaseElement, FieldElement, StarkField},
     AcceptableOptions, BatchingMethod, CompositionPoly, CompositionPolyTrace,
     ConstraintCompositionCoefficients, DefaultConstraintCommitment, DefaultConstraintEvaluator,
     DefaultTraceLde, FieldExtension, PartitionOptions, Proof, ProofOptions, Prover, StarkDomain,
-    TraceInfo, TracePolyTable, TraceTable,
+    Trace, TraceInfo, TracePolyTable, TraceTable,
 };
 
 use crate::air::{Rule30Air, Rule30PublicInputs};
+
+/// One hash for the Merkle commitments, public coin, prover and verifier.
+pub type ProofHash = Sha3_256<BaseElement>;
+pub const MIN_PROOF_BITS: u32 = 128;
+
+pub fn valid_rows(rows: usize) -> bool {
+    rows >= TraceInfo::MIN_TRACE_LENGTH
+        && rows.is_power_of_two()
+        && rows <= u32::MAX as usize / default_proof_options().blowup_factor()
+}
+
+fn check_statement(info: &TraceInfo, inputs: &Rule30PublicInputs) -> Result<(), String> {
+    let n = inputs.num_cells;
+    if !(1..=crate::MAX_CELLS).contains(&n)
+        || inputs.init_state.len() != n
+        || inputs.final_state.len() != n
+        || !valid_rows(inputs.trace_rows)
+        || inputs
+            .init_state
+            .iter()
+            .chain(&inputs.final_state)
+            .any(|&x| x != BaseElement::ZERO && x != BaseElement::ONE)
+    {
+        return Err("invalid Rule 30 public inputs".into());
+    }
+    let expected = TraceInfo::with_meta(2 * n + 1, inputs.trace_rows, crate::PROFILE.to_vec());
+    if info != &expected {
+        return Err("unexpected profile, trace length or layout".into());
+    }
+    Ok(())
+}
 
 // -- Prover -------------------------------------------------------------------
 
@@ -32,6 +63,10 @@ impl Rule30Prover {
     }
 
     pub fn prove_trace(&self, trace: TraceTable<BaseElement>) -> Result<Proof, String> {
+        check_statement(trace.info(), &self.pub_inputs)?;
+        if self.options != default_proof_options() {
+            return Err("unsupported proof options".into());
+        }
         Prover::prove(self, trace).map_err(|e| format!("proof generation failed: {e}"))
     }
 }
@@ -40,7 +75,7 @@ impl Prover for Rule30Prover {
     type BaseField = BaseElement;
     type Air = Rule30Air;
     type Trace = TraceTable<BaseElement>;
-    type HashFn = Blake3_256<BaseElement>;
+    type HashFn = ProofHash;
     type VC = MerkleTree<Self::HashFn>;
     type RandomCoin = DefaultRandomCoin<Self::HashFn>;
     type TraceLde<E: FieldElement<BaseField = Self::BaseField>> =
@@ -96,28 +131,35 @@ impl Prover for Rule30Prover {
 // -- Verification wrapper -----------------------------------------------------
 
 pub fn verify_proof(proof: Proof, pub_inputs: Rule30PublicInputs) -> Result<(), String> {
-    let acceptable = AcceptableOptions::MinConjecturedSecurity(96);
-    winterfell::verify::<
-        Rule30Air,
-        Blake3_256<BaseElement>,
-        DefaultRandomCoin<Blake3_256<BaseElement>>,
-        MerkleTree<Blake3_256<BaseElement>>,
-    >(proof, pub_inputs, &acceptable)
+    check_statement(proof.trace_info(), &pub_inputs)
+        .map_err(|e| format!("verification failed: {e}"))?;
+    // The context is supplied by the proof. Check it before the library evaluates
+    // the security policy. The AIR has 4N+1 transitions and 2N+1 assertions.
+    if proof.options() != &default_proof_options()
+        || proof.context.field_modulus_bytes() != BaseElement::get_modulus_le_bytes()
+        || proof.context.num_constraints() != 6 * pub_inputs.num_cells + 2
+        || proof.trace_queries.len() != 1
+        || proof.num_unique_queries == 0
+        || usize::from(proof.num_unique_queries) > proof.options().num_queries()
+    {
+        return Err("verification failed: unexpected proof context".into());
+    }
+    // This is Winterfell's protocol policy, not a quantum-security category.
+    let acceptable = AcceptableOptions::MinProvenSecurity(MIN_PROOF_BITS);
+    winterfell::verify::<Rule30Air, ProofHash, DefaultRandomCoin<ProofHash>, MerkleTree<ProofHash>>(
+        proof,
+        pub_inputs,
+        &acceptable,
+    )
     .map_err(|e| format!("verification failed: {e}"))
 }
 
-// -- Default proof options (8-arg form, 0.13 API) -----------------------------
-
 pub fn default_proof_options() -> ProofOptions {
-    // Winterfell's conjectured-security estimator is
-    // `min(field_bits, queries * log2(blowup) + grinding) - 1`, capped by hash
-    // collision resistance. 32 queries at blowup 8 estimate 95 bits, and
-    // `verify_proof` rejects anything under 96. 33 queries estimate 98 bits.
     ProofOptions::new(
-        33,                     // num_queries
-        8,                      // blowup_factor
-        0,                      // grinding_factor
-        FieldExtension::None,   // field_extension
+        96, // num_queries
+        16, // blowup_factor
+        0,  // grinding_factor
+        FieldExtension::Quadratic,
         8,                      // FRI folding factor
         31,                     // FRI max remainder poly degree
         BatchingMethod::Linear, // composition polynomial batching
@@ -127,24 +169,14 @@ pub fn default_proof_options() -> ProofOptions {
 
 #[cfg(test)]
 mod tests {
-    use super::default_proof_options;
+    use super::ProofHash;
+    use winterfell::crypto::{Digest, Hasher};
 
-    /// Mirrors `ConjecturedSecurity::compute` in Winterfell 0.13 for this
-    /// 128-bit field and BLAKE3-256 (128-bit collision resistance).
     #[test]
-    fn default_options_clear_the_96_bit_verifier_floor() {
-        let options = default_proof_options();
-        let mut query_security =
-            options.blowup_factor().ilog2() * u32::try_from(options.num_queries()).unwrap();
-        if query_security >= 80 {
-            query_security += options.grinding_factor();
-        }
-        let field_security = 128 * options.field_extension().degree();
-        let bits = std::cmp::min(std::cmp::min(field_security, query_security) - 1, 128);
-        assert!(
-            bits >= 96,
-            "conjectured security {bits} is below verify_proof's floor of 96"
+    fn sha3_256_known_answer() {
+        assert_eq!(
+            hex::encode(ProofHash::hash(b"abc").as_bytes()),
+            "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532"
         );
-        assert_eq!(bits, 98);
     }
 }

@@ -1,13 +1,13 @@
 // =============================================================================
 // Execution trace builder for Rule 30 VDF.
-// Computes T sequential steps of Rule 30 over N cells in F_p.
+// Computes T rows (T - 1 transitions) of Rule 30 over N cells in F_p.
 // =============================================================================
 
 use winterfell::math::fields::f128::BaseElement;
 use winterfell::math::FieldElement;
 use winterfell::TraceTable;
 
-/// Build the full execution trace for `num_steps` iterations of Rule 30.
+/// Build the full execution trace with `num_steps` rows of Rule 30.
 ///
 /// `init`: initial boolean state (len = num_cells).
 /// `num_steps`: must be a power of 2.
@@ -15,12 +15,14 @@ use winterfell::TraceTable;
 /// Returns (trace, final_state).
 pub fn build_trace(init: &[u8], num_steps: usize) -> (TraceTable<BaseElement>, Vec<BaseElement>) {
     let n = init.len();
-    assert!(n > 0, "Rule 30 ring must contain at least one cell");
+    assert!((1..=crate::MAX_CELLS).contains(&n), "invalid cell count");
+    assert!(init.iter().all(|&b| b <= 1), "cells must be bits");
+    assert!(crate::prover::valid_rows(num_steps), "invalid trace length");
     // The last column is the row index. Constant Rule 30 traces (the all-zero
     // ring, the two-cell fixed point) otherwise make Winterfell's DEEP
     // composition polynomial drop below degree T-2, and the prover panics.
     let trace_width = 2 * n + 1;
-    let mut trace = TraceTable::new(trace_width, num_steps);
+    let mut trace = TraceTable::with_meta(trace_width, num_steps, crate::PROFILE.to_vec());
 
     let one = BaseElement::ONE;
     let zero = BaseElement::ZERO;
