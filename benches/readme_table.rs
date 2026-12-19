@@ -42,6 +42,7 @@ fn main() {
         .ok()
         .and_then(|value| value.parse().ok())
         .unwrap_or(DEFAULT_NUM_CELLS);
+    assert!((1..=rule30_vdf::MAX_CELLS).contains(&num_cells));
     let steps = bench_steps();
     let options = default_proof_options();
 
@@ -112,7 +113,7 @@ fn main() {
     writeln!(note, "rustc: {}", rustc_version()).expect("write rustc");
     writeln!(
         note,
-        "Options: queries={} blowup={} grinding={} extension={:?} cells={num_cells}",
+        "Profile: rule30-vdf/winterfell/sha3-256/v2. Options: queries={} blowup={} grinding={} extension={:?} cells={num_cells}",
         options.num_queries(),
         options.blowup_factor(),
         options.grinding_factor(),
@@ -162,6 +163,8 @@ fn measure(num_cells: usize, num_steps: usize) -> Row {
         init_state,
         final_state,
         num_cells,
+        trace_rows: num_steps,
+        challenge: None,
     };
     let prover = Rule30Prover::new(default_proof_options(), pub_inputs.clone());
 
@@ -224,7 +227,7 @@ fn format_seconds(seconds: f64) -> String {
 }
 
 fn format_kib(bytes: usize) -> String {
-    format!("{:.1} KB", bytes as f64 / 1024.0)
+    format!("{:.1} KiB", bytes as f64 / 1024.0)
 }
 
 fn with_commas(value: usize) -> String {
