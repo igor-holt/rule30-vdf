@@ -1,2 +1,7 @@
 /target
 **/*.rs.bk
+__pycache__/
+*.pem
+*.r30
+*.sqlite*
+.venv/

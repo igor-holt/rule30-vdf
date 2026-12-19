@@ -1,46 +1,26 @@
 # Rule 30 VDF
 
-> **A Verifiable Delay Function Built on Cellular Automata and Zero-Knowledge Proofs**
+> **Experimental Rule 30 trace proofs with optional ML-DSA-65 signatures**
 
 **Author:** Igor Holt, Founder of Kovach Enterprises LLC (2015)  
 **Organization:** Kovach Enterprises LLC  
 **Location:** Pasadena, Maryland, USA  
-**Date:** March 2026 (Updated November 2026)  
-**Status:** Working, tested, unaudited research prototype
+**Date:** March 2026 (Updated December 2026)<br>
+**Status:** Unaudited research prototype • v0.2.0 breaks proof compatibility
 
 [![Rust](https://img.shields.io/badge/Rust-000000?style=for-the-badge&logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![STARKs](https://img.shields.io/badge/STARKs-Winterfell-6E44FF?style=for-the-badge)](https://github.com/winterfell)
 [![License](https://img.shields.io/badge/License-MIT%2FApache-blue?style=for-the-badge)](LICENSE)
-[![Quantum resistance](https://img.shields.io/badge/Quantum%20resistance-STARK%20hash%20assumptions-blue?style=for-the-badge)](#security-assumptions--limitations)
 
----
+## What a verifier learns
 
-## 🌌 The Core Insight
+The Rust verifier checks a Winterfell STARK for a periodic Rule 30 ring. It checks both endpoint states, the ring width and the requested number of rows. A trace of T rows has T − 1 transitions. The optional [signed receipt](docs/post-quantum.md#run-a-signed-receipt) binds that computation to a verifier challenge and an ML-DSA-65 key.
 
-Imagine hiring someone to solve a complex math problem that takes an hour. When they deliver the answer, how do you verify they actually performed the work instead of guessing or shortcutting?
+**Post-quantum security of the VDF remains unestablished.** The proof uses SHA3-256. ML-DSA-65 authenticates the receipt. Neither establishes a minimum elapsed time, sequentiality against a quantum adversary or a NIST security category for the complete protocol. The default CLI and container demonstrate unsigned traces. See the [standards assessment and migration guide](docs/post-quantum.md).
 
-**Traditional verification** = redo the entire hour yourself.  
-**Our solution** = a compact STARK proof of the Rule 30 trace. Checking that proof is much cheaper than replaying the delay. On the machine in the table below, median verification was **0.52–0.83 ms** across delays of 1,024 to 65,536 trace rows. That is about a millisecond here, and it still grows as the delay grows.
+## Research applications
 
-This is a **Verifiable Delay Function (VDF)** — and we built it on **Rule 30**, Stephen Wolfram’s iconic cellular automaton from the 1980s.
-
-Rule 30 is deceptively simple to describe yet produces patterns of such irreducible complexity that, after 40+ years of study, **no one has found a shortcut** to predict its evolution without executing every single step. This property makes it an ideal foundation for time-delay cryptography.
-
-> **May 2026 Timing:** Stephen Wolfram’s recent CIMCAI presentation on computational irreducibility powerfully reinforces why Rule 30 is the perfect primitive. As Wolfram emphasized, complex systems obeying simple rules cannot be reduced to predictive shortcuts — exactly the hardness assumption our VDF relies upon.
-
----
-
-## 🚀 Why This Matters
-
-### For Blockchain Networks
-Ethereum and other chains need **unmanipulable randomness**. VDFs are the gold-standard solution because they enforce a minimum passage of time before a value is revealed. This is an independent, open-source construction; it has no Ethereum Foundation funding or endorsement.
-
-### For Cryptography & Security
-Any system requiring **provable time-locks** benefits:
-- Sealed-bid auctions
-- Lottery and gaming systems
-- Secure timestamping services
-- Decentralized sequencers and randomness beacons
+The project explores verification for delay functions, sequencing and randomness research. Do not use this prototype as a production time lock, timestamp or randomness beacon. This independent project has no Ethereum Foundation funding or endorsement.
 
 ### For Mathematics
 Rule 30 is the subject of **three open $10,000 prizes** from the Wolfram Foundation. Our algebraic decomposition framework opens new research avenues toward resolving these long-standing questions.
@@ -49,37 +29,16 @@ Rule 30 is the subject of **three open $10,000 prizes** from the Wolfram Foundat
 
 ## 📊 Measured Performance
 
-One release-mode run of `cargo bench --bench readme_table` on the default ring of 64 cells (center bit set). Work time is only the sequential Rule 30 trace. Proof generation and verification are timed separately. The prover is single-threaded: this build does not enable Winterfell's `concurrent` feature.
-
-**Machine:** Intel Xeon (family 6, model 207; `/proc/cpuinfo` model name `Intel(R) Xeon(R) Processor`), 4 vCPU at 2.4 GHz, KVM guest, 15.6 GiB RAM. `rustc 1.99.1`. Winterfell 0.13.1. Proof options: 33 queries, blowup 8, grinding 0, no field extension.
-
-**Method:** one trace build and one proof per row. Verify time is the median of 19 verifications after one warmup. A trace of T rows attests to T − 1 Rule 30 transitions (`RULE30_STEPS` is T).
+One release-mode run on the default 64-cell ring with the center bit set. The prover used Winterfell 0.13.1, SHA3-256, 96 queries, blowup 16 and a quadratic extension. Each row reports one trace build, one proof and the median of 19 verifications after warmup. These figures exclude signing.
 
 | Delay steps (trace rows) | Work time | Proof generation | Verify time (median) | Proof size |
 |--------------------------|-----------|------------------|----------------------|------------|
-| 1,024 | 2.41 ms | 91.36 ms | 0.52 ms | 100.4 KB |
-| 4,096 | 8.19 ms | 455.05 ms | 0.64 ms | 113.2 KB |
-| 16,384 | 35.82 ms | 2.052 s | 0.70 ms | 123.3 KB |
-| 65,536 | 145.03 ms | 9.195 s | 0.83 ms | 138.6 KB |
+| 1,024 | 3.46 ms | 510.59 ms | 7.63 ms | 304.3 KiB |
+| 4,096 | 19.93 ms | 3.094 s | 9.89 ms | 345.4 KiB |
+| 16,384 | 70.75 ms | 11.716 s | 10.83 ms | 381.5 KiB |
+| 65,536 | 326.29 ms | 48.758 s | 15.24 ms | 434.8 KiB |
 
-From 1,024 to 65,536 rows the delay grows **64×**. Sequential work grows **about 60×** (2.41 ms → 145 ms). Proof generation grows **about 100×** (91 ms → 9.2 s), faster than the delay. Median verification grows **about 1.6×**, from 0.52 ms to 0.83 ms. The slowest of the 19 samples at 65,536 rows was **1.09 ms**. Verification stays far below the cost of proving, and on this machine it sits around a millisecond at every measured size. Raw samples are in `artifacts/benchmark.csv`.
-
-Regenerate the table with `cargo bench --bench readme_table`. Numbers move from machine to machine and from run to run.
-
----
-
-## 🆚 What Makes This Different
-
-| Feature                    | Rule 30 VDF (Ours)                  | Existing VDFs (Pietrzak, Wesolowski, etc.) |
-|----------------------------|-------------------------------------|--------------------------------------------|
-| **Mathematical Basis**     | Rule 30 cellular automaton (40+ years empirical hardness) | Number theory (RSA groups, class groups)  |
-| **Trusted Setup**          | None (fully transparent)            | Some require it                            |
-| **Quantum Resistance**     | Inherits the STARK hash assumptions | Generally no                               |
-| **Proof Technology**       | STARKs via Winterfell 0.13          | Various                                    |
-| **Hardness Assumption**    | Computational irreducibility conjecture | Factoring / group order assumptions     |
-| **Implementation**         | Rust, containerized, unaudited      | Varies                                     |
-
-> **Security Note:** All VDFs rely on unproven mathematical assumptions. Rule 30’s assumption has 40 years of empirical validation — comparable to RSA’s factoring assumption that secures global banking.
+Verification cost more than rebuilding the shortest trace in this run. At 65,536 rows it took about 15 ms against 326 ms for the trace. The single-threaded run used Rust 1.100.1 on a 9-vCPU Intel Xeon Platinum 8573C guest with 9.7 GiB RAM. Results vary by machine. See the [samples](artifacts/benchmark.csv) and [run settings](artifacts/benchmark.md).
 
 ---
 
@@ -89,8 +48,8 @@ This project is designed as a **foundational revenue stream** within a diversifi
 
 1. **Independent security audit funding** — to be determined (no Ethereum Foundation funding sought or received; funds audit + hardening)
 2. **Wolfram Foundation Rule 30 Prizes** — Up to $30K (longer-term research leverage)
-3. **Enterprise Licensing** — Verifiable time-lock infrastructure for auctions, lotteries, timestamping services, and decentralized AI coordination layers
-4. **Future Integration** — Sovereign AI orchestration platforms, post-quantum secure randomness beacons, and hybrid human-AI trust primitives
+3. **Enterprise Licensing** — Research prototypes for sequencing and verification
+4. **Future Integration** — Sovereign AI orchestration platforms, randomness beacon research, and hybrid human-AI trust primitives
 
 **Strategic Fit:** Directly advances 13 independent revenue streams target by providing a high-value, defensible cryptographic primitive with clear grant and licensing pathways.
 
@@ -98,12 +57,12 @@ This project is designed as a **foundational revenue stream** within a diversifi
 
 ## 🛠 Technical Summary
 
-- **Language:** Rust (memory-safe, high-performance, aerospace/finance grade)
+- **Language:** Rust
 - **Language requirement:** Rust 1.87+ (Winterfell 0.13.1)
 - **Proof System:** STARKs via open-source Winterfell 0.13
 - **Field:** 128-bit prime field
 - **Constraint System:** For the default ring of 64 cells, 257 constraints across 129 trace columns. 256 of the constraints are degree ≤ 2 and encode Rule 30 on 128 registers. One degree-1 constraint checks a row-index column, which keeps proof generation working when the Rule 30 state is constant.
-- **Security Level:** 98-bit conjectured security under Winterfell's estimator (the verifier rejects proofs below 96 bits). This is a conjecture about the STARK, not a proven concrete-security bound.
+- **Proof policy.** The verifier enforces one v2 profile and Winterfell’s `MinProvenSecurity(128)` check. This library threshold is specific to its proof model. It supplies no quantum bit rating.
 - **Deployment:** Containerized with Podman (OCI-compliant, no Docker dependency)
 - **Status:** Builds on Rust 1.87+ • Generates proofs • Verifies proofs • Cross-checked against a bitwise Rule 30 simulation • Benchmark harness included
 
@@ -111,14 +70,9 @@ This project is designed as a **foundational revenue stream** within a diversifi
 
 ## Security assumptions & limitations
 
-This is an unaudited research prototype. The claims below are assumptions. A break of any one of them removes the property that depends on it.
+The Rule 30 transition constraints and the separate delay conjecture require independent review. A valid trace does not measure time, establish real-world provenance or show that anyone followed a particular computation path. The public demo seed is fixed. The signed example adds challenge binding and one-time acceptance within the verifier’s local database. Protect that state and trust the signing key independently.
 
-- **Sequential work.** The delay is Rule 30 on a periodic ring of N cells. Hardness rests on the conjecture that this evolution is computationally irreducible: the state after T steps is obtained by running the rule, with no asymptotically faster shortcut. The STARK attests that a trace satisfies the Rule 30 AIR and ties the public input to the public output. Irreducibility is a separate conjecture. It has decades of empirical study behind it, and it is not a theorem.
-- **Unaudited.** The AIR, prover, and verifier in this repository have not had an independent cryptographic audit.
-- **Quantum resistance.** Post-quantum resistance comes from the STARK hash assumptions. Commitments and the Fiat–Shamir transcript use BLAKE3-256 inside Winterfell. The construction resists quantum adversaries only to the extent those hash assumptions do.
-- **Conjectured proof security.** Shipped parameters are 33 queries, blowup 8, no grinding, and no field extension. Winterfell's conjectured-security estimator reports 98 bits for that set, and `verify_proof` requires at least 96. Thirty-two queries estimate 95 bits, which the verifier rejects. The 98-bit figure is Winterfell's conjecture for the interactive oracle proof.
-
-A trace of T rows (the "delay steps" in the table, and `RULE30_STEPS` on the CLI) contains the input in row 0 and therefore attests to T − 1 Rule 30 transitions.
+Version 0.2.0 requires new proofs. Callers must set `trace_rows` from their own request and pass the expected `challenge` in `Rule30PublicInputs`. Use `None` only for the unchallenged demo. No legacy verification fallback is provided. The complete [profile and limitations](docs/post-quantum.md) cover hash selection, signatures, deployment evidence and testing.
 
 ## 🗺️ Roadmap & Next Steps
 
@@ -138,18 +92,19 @@ A trace of T rows (the "delay steps" in the table, and `RULE30_STEPS` on the CLI
 - `tests/` — STARK proof tests (valid proofs, rejected tampering, naive cross-check)
 - `benches/readme_table.rs` — Benchmark harness that regenerates the performance table
 - `Containerfile` — Podman/OCI image (Rust 1.91 builder; Winterfell 0.13 needs Rust 1.87+)
-- `docs/` — Binary-tower AIR note (specification only; the shipped prover is the Winterfell prime-field AIR)
+- `examples/receipt.rs` and `tools/receipt.py` — Signed receipt example and tests
+- `docs/` — Standards assessment and binary-tower AIR note (specification only; the shipped prover is the Winterfell prime-field AIR)
 - `artifacts/` — CSV and Markdown written by the benchmark harness
 
 **Build, test, and benchmark** (Rust 1.87+):
 
 ```bash
-cargo test --release
-cargo run --release
-cargo bench --bench readme_table
+cargo test --locked --release
+cargo run --locked --release
+cargo bench --locked --bench readme_table
 ```
 
-`RULE30_CELLS` (default 64) and `RULE30_STEPS` (default 1024, power of two) configure the CLI. `RULE30_BENCH_STEPS` overrides the benchmark delay list.
+`RULE30_CELLS` (1–126, default 64) and `RULE30_STEPS` (trace rows, power of two from 8 through 2^27, default 1024) configure the CLI. `RULE30_BENCH_STEPS` overrides the benchmark delay list.
 
 ---
 
@@ -165,7 +120,7 @@ Pasadena, Maryland, USA
 
 **Alignment:**  
 - Sovereign AI orchestration & multi-agent systems  
-- Post-quantum cryptographic attestation  
+- Research on ML-DSA-signed computation receipts
 - Thermodynamic-aware & physics-informed computing  
 - Decentralized AI economies & verifiable computation primitives  
 - Hybridization of human and artificial intelligence through trustless coordination
@@ -175,18 +130,3 @@ Pasadena, Maryland, USA
 ## 📜 License
 
 Dual-licensed under MIT OR Apache-2.0. See [LICENSE](LICENSE), [LICENSE-MIT](LICENSE-MIT), and [LICENSE-APACHE](LICENSE-APACHE).
-
----
-
-*Built with conviction that computational irreducibility is not a bug — it is the feature that makes verifiable delay possible.*
-
-**Understanding the Universe • Accelerating Truth • Sovereign Infrastructure**
-
----
-
-**Recent Momentum (May 2026):**  
-Stephen Wolfram’s CIMCAI keynote on computational irreducibility directly validates the foundational assumption of this work. Rule 30 remains one of the cleanest demonstrations that simple rules can generate behavior no shortcut can predict. Our VDF turns that mathematical fact into cryptographic reality.
-
----
-
-*This document and associated codebase position the project for immediate grant applications and partnership discussions.*
