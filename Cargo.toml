@@ -3,7 +3,7 @@ name = "rule30-vdf"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.87"
-authors = ["Igor Holt"]
+authors = ["Kovach Enterprises LLC <igor@kovachenterprises.com>"]
 license = "MIT OR Apache-2.0"
 description = "Rule 30 VDF — STARK proof via Winterfell (ESF-2026-GEN-V3)"
 

@@ -2,8 +2,8 @@
 
 > **A Verifiable Delay Function Built on Cellular Automata and Zero-Knowledge Proofs**
 
-**Author:** Igor Holt, Founder of Kovach Enterprises (2015) and Genesis Conductor (started 2025)  
-**Organization:** Kovach Enterprises / Genesis Conductor  
+**Author:** Igor Holt, Founder of Kovach Enterprises LLC (2015)  
+**Organization:** Kovach Enterprises LLC  
 **Location:** Pasadena, Maryland, USA  
 **Date:** March 2026 (Updated November 2026)  
 **Status:** Working, tested, unaudited research prototype
@@ -128,7 +128,7 @@ A trace of T rows (the "delay steps" in the table, and `RULE30_STEPS` on the CLI
 4. **Performance Optimization** — GPU acceleration + AVX-512 intrinsics to push prover to hardware limits
 5. **Grant submissions** — Starknet Seed Grant package with working prover, tests, and benchmark harness (no ESP submission pending)
 6. **Mainnet Integration** — Deploy as infrastructure for randomness beacons and decentralized sequencer initiatives
-7. **Cross-Chain Expansion** — Solana, Base, and sovereign AI orchestration layers (Genesis Conductor alignment)
+7. **Cross-Chain Expansion** — Solana, Base, and sovereign AI orchestration layers (Kovach Enterprises LLC)
 
 ---
 
@@ -159,7 +159,7 @@ This VDF is a working research prototype: it builds, proves, and verifies. The n
 
 **Contact:**  
 Igor Holt  
-Founder, Kovach Enterprises / Genesis Conductor  
+Founder, Kovach Enterprises LLC  
 igor@kovachenterprises.com  
 Pasadena, Maryland, USA
 
