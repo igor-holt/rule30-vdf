@@ -21,9 +21,7 @@
 
 ## Implications for the Rule 30 VDF
 
-The STARK AIR attests that a trace satisfies the Rule 30 transition rules. The *delay* property rests on the separate conjecture of computational irreducibility — precisely **Prize Problem 3** (no sub-linear shortcut for the center cell).
-
-A machine-checked Lean proof of Problem 3 (or a strong partial that rules out large classes of shortcuts) would convert 40+ years of empirical evidence into a formal theorem, directly strengthening the security narrative of the VDF.
+The STARK checks Rule 30 on a finite periodic ring. The center-cell prize question uses a different setting. A result on the prize problem would need a separate argument connecting the two settings before it could support any claim about the delay of this implementation. See the [security assessment](post-quantum.md).
 
 ## Visualizer Note
 
