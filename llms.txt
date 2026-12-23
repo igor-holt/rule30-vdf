@@ -6,10 +6,12 @@
 ## Technology
 - Cellular automata based VDF
 - Rule 30 implementation
-- Cryptographic verification
+- SHA3-256 Winterfell STARK with optional ML-DSA-65 receipt authentication
+- No established post-quantum VDF security, elapsed-time guarantee or FIPS 140-3 validation
+- See docs/post-quantum.md for the trust model and compatibility break
 
 ## Genesis Conductor Integration
-- Used for temporal verification
+- Experimental verification of a Rule 30 trace with a requested row count
 - Part of thermodynamic computing stack
 
 ## Creator

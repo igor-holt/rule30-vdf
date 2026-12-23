@@ -1,2 +1,8 @@
 /target
 **/*.rs.bk
+__pycache__/
+*.pem
+*.r30
+*.sqlite*
+.venv/
+.DS_Store

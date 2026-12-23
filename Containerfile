@@ -9,8 +9,9 @@ FROM docker.io/library/rust:1.91-slim AS builder
 WORKDIR /build
 COPY Cargo.toml Cargo.lock ./
 COPY src/ ./src/
+COPY benches/ ./benches/
 
-RUN cargo build --release
+RUN cargo build --locked --release --bin rule30-vdf
 
 # -- Runtime stage (minimal) --------------------------------------------------
 FROM docker.io/library/debian:bookworm-slim

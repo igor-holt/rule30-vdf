@@ -6,7 +6,7 @@
     "email": "igor@kovachenterprises.com",
     "url": "https://github.com/igor-holt"
   },
-  "description": "Rule30 VDF — Rule 30 based Verifiable Delay Function cryptographic research implementation by Igor Holt (@invariantx) for Kovach Enterprises LLC. Cellular automata VDF providing temporal verification primitives, cryptographic proof, and energy-grounded timing for autonomous agent orchestration. Integrated with Kovach Enterprises LLC systems for verifiable compute, provenance sovereignty, and thermodynamic determinism patterns. Composes with OpenClaw skills, diamondNode attestation, and persistent state for long-horizon reliable agent execution and A2A coordination.",
+  "description": "Rule 30 research prototype by Igor Holt for Kovach Enterprises LLC. The Rust verifier checks a periodic cellular automaton trace. Delay and post-quantum security of the full protocol remain unproven.",
   "version": "1.0.0",
   "homepage": "https://github.com/igor-holt/rule30-vdf",
   "keywords": [
@@ -31,7 +31,7 @@
     {
       "name": "rule30-vdf",
       "source": "https://github.com/igor-holt/rule30-vdf",
-      "description": "Rust implementation of Rule 30 cellular automata as cryptographic Verifiable Delay Function for Kovach Enterprises LLC temporal verification and thermodynamic stack. Provides hash-chain timing guarantees and composes with attestation surfaces (diamondNode) and persistent memory skills.",
+      "description": "Experimental Winterfell STARK for Rule 30 ring traces with SHA3-256. The separate receipt example uses ML-DSA-65 to authenticate a challenged result. No elapsed-time guarantee.",
       "version": "1.0.0",
       "tags": ["vdf", "cryptography", "thermodynamic", "genesis-conductor", "rust"],
       "category": "research",

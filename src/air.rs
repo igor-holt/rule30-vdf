@@ -16,12 +16,21 @@ pub struct Rule30PublicInputs {
     pub init_state: Vec<BaseElement>,
     pub final_state: Vec<BaseElement>,
     pub num_cells: usize,
+    /// The verifier supplies this from the request. Row zero is the initial state.
+    pub trace_rows: usize,
+    /// Optional verifier challenge. The full value is bound into the transcript.
+    pub challenge: Option<[u8; 32]>,
 }
 
 impl ToElements<BaseElement> for Rule30PublicInputs {
     fn to_elements(&self) -> Vec<BaseElement> {
         let mut elems = self.init_state.clone();
         elems.extend_from_slice(&self.final_state);
+        // Domain metadata and dimensions are already part of the Winterfell context.
+        elems.push(BaseElement::from(u32::from(self.challenge.is_some())));
+        if let Some(challenge) = self.challenge {
+            elems.extend(challenge.map(|b| BaseElement::from(b as u32)));
+        }
         elems
     }
 }

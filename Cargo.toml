@@ -1,15 +1,34 @@
 [package]
 name = "rule30-vdf"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.87"
 authors = ["Kovach Enterprises LLC <igor@kovachenterprises.com>"]
 license = "MIT OR Apache-2.0"
 description = "Rule 30 VDF — STARK proof via Winterfell (ESF-2026-GEN-V3)"
+repository = "https://github.com/igor-holt/rule30-vdf"
+readme = "README.md"
+keywords = ["vdf", "verifiable-delay", "stark", "rule30", "cellular-automaton"]
+categories = ["cryptography", "mathematics"]
+include = [
+    "/src/**",
+    "/tests/**",
+    "/benches/**",
+    "/docs/**",
+    "/examples/**",
+    "/artifacts/benchmark.csv",
+    "/artifacts/benchmark.md",
+    "/README.md",
+    "/CITATION.cff",
+    "/LICENSE",
+    "/LICENSE-MIT",
+    "/LICENSE-APACHE",
+]
 
 [dependencies]
-winterfell = "0.13"
-rand = "0.8"
+winterfell = "=0.13.1"
+
+[dev-dependencies]
 hex = "0.4"
 
 [profile.test]
