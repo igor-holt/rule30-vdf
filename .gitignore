@@ -5,3 +5,4 @@ __pycache__/
 *.r30
 *.sqlite*
 .venv/
+.DS_Store
